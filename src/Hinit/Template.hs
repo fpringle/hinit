@@ -57,6 +57,8 @@ copyFileFromTemplate ::
   ) =>
   -- | Mustache context
   ctx ->
+  -- | Files to copy as-is
+  [Pattern] ->
   -- | Base dir of the template
   Path a Dir ->
   -- | Base dir of the target
@@ -64,7 +66,7 @@ copyFileFromTemplate ::
   -- | Source file path relative to the template base
   Path Rel File ->
   m ()
-copyFileFromTemplate ctx base tgtbase src = do
+copyFileFromTemplate ctx copies base tgtbase src = do
   let srcFilename = filename src
   let srcParentDir = parent src
   case compileTemplate "" (pack $ fromRelFile srcFilename) of
@@ -82,13 +84,18 @@ copyFileFromTemplate ctx base tgtbase src = do
             let srcFilePath = base </> src
             let tgtFilePath = tgtbase </> srcParentDir </> tgtFileName
             srcFileContent <- sendIO $ T.readFile (toFilePath srcFilePath)
-            case compileTemplate (toFilePath src) srcFileContent of
-              Left e' -> throwError $ TemplateParseError src False (pack $ show e')
-              Right fileTmpl -> do
-                let (errs', tgtFileContent) = checkedSubstitute fileTmpl ctx
-                unless (null errs') $
-                  throwError $ RenderingError src False errs'
-                sendIO $ T.writeFile (toFilePath tgtFilePath) tgtFileContent
+
+            if copies `matches` toFilePath src
+            then
+              sendIO $ T.writeFile (toFilePath tgtFilePath) srcFileContent
+            else
+              case compileTemplate (toFilePath src) srcFileContent of
+                Left e' -> throwError $ TemplateParseError src False (pack $ show e')
+                Right fileTmpl -> do
+                  let (errs', tgtFileContent) = checkedSubstitute fileTmpl ctx
+                  unless (null errs') $
+                    throwError $ RenderingError src False errs'
+                  sendIO $ T.writeFile (toFilePath tgtFilePath) tgtFileContent
 
 -- | Copy a directory from template to the corresponding location in the target directory and apply substitution.
 --   Note that this function assumes that the parent directory of the target directory exists.
@@ -135,6 +142,8 @@ initFromTemplate ::
   ) =>
   -- | Ignored files
   [Pattern] ->
+  -- | Files to copy as-is
+  [Pattern] ->
   -- | Mustache context
   ctx ->
   -- | Base dir of the template
@@ -142,12 +151,12 @@ initFromTemplate ::
   -- | Base dir of the target
   Path b Dir ->
   m ()
-initFromTemplate ignores ctx template target = do
+initFromTemplate ignores copies ctx template target = do
   sendIO $ ensureDir target
   walkDirRel handler template
   where
     handler current subdirs files = do
-      traverse_ (copyFileFromTemplate ctx template target) filesToCpy
+      traverse_ (copyFileFromTemplate ctx copies template target) filesToCpy
       traverse_ (copyDirFromTemplate ctx template target) dirsToCpy
       pure $ WalkExclude excl
       where

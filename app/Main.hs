@@ -16,6 +16,7 @@ import Hinit.License
 import Hinit.Optionals
 import Hinit.Process
 import Hinit.Template
+import Hinit.Template.Config (copies)
 import Hinit.Utils
 import Path.IO
 import System.IO
@@ -74,7 +75,7 @@ app' = do
               ctx <- buildContext config templateConfig ops project
               ignores <- ignoredFiles ctx templateConfig
               let mustacheCtx = fromContext ctx
-              initFromTemplate ignores mustacheCtx path projectPath
+              initFromTemplate ignores (copies templateConfig) mustacheCtx path projectPath
               whenJust (license config) $ \license' -> do
                 initializeLicense license' ctx projectPath
               whenJust (vcs config) $ \vcs' -> do

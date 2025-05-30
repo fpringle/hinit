@@ -27,7 +27,8 @@ data TemplateConfig = TemplateConfig
     tags :: [Text],
     ignores :: [Pattern],
     options :: [Option],
-    optionals :: [OptionalIgnores]
+    optionals :: [OptionalIgnores],
+    copies :: [Pattern]
   }
   deriving (Show, Eq, Generic)
 
