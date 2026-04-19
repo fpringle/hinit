@@ -104,7 +104,7 @@ optCodec =
   dimatch matchB (\(a, b, c) -> BoolOpt a b (Just c)) bOptCodec
     <|> dimatch matchB' (\(a, b) -> BoolOpt a b Nothing) bOptCodec'
     <|> dimatch matchT (\(a, b, c) -> TextOpt a b (Just c)) tOptCodec
-    <|> dimatch matchT' (\(a, b) -> BoolOpt a b Nothing) tOptCodec'
+    <|> dimatch matchT' (\(a, b) -> TextOpt a b Nothing) tOptCodec'
   where
     bOptCodec :: TomlCodec (Text, Maybe Text, Bool)
     bOptCodec = pair' (text "name") descCodec (bool "default")
